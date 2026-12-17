@@ -29,9 +29,9 @@ cd worker
 npx wrangler login
 npx wrangler deploy
 ```
-Adres, który wypisze (`https://steam-proxy-gry.<konto>.workers.dev`), wpisz w **Ustawienia → Adres proxy Steam** albo jako `DEFAULT_PROXY` w `js/config.js`.
+Proxy działa pod adresem `https://steam-proxy-gry.plyta-git.workers.dev` i jest już wpisane w `js/config.js` — streamerzy nic nie ustawiają. Odpowiada tylko stronie `plyta-git.github.io` (i localhostowi) i tylko na adresy Steam. Własne proxy można podać w **Ustawienia → Adres proxy Steam**.
 
-Bez proxy gry dodają się z samym tytułem (z linku).
+Jeśli forkujesz projekt: wdroż własny worker poleceniami powyżej i zmień `ALLOWED_ORIGINS` w `worker/worker.js` na swoją domenę.
 
 ## Uruchomienie lokalnie
 ```
