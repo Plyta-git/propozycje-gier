@@ -5,7 +5,7 @@ const KEY = 'gs-state-v1';
 
 export const defaultSettings = () => ({
   channel: '',
-  command: '!gs',
+  command: '!gra',
   maxGames: 30,
   maxPerUser: 1,
   submissionsOpen: true,

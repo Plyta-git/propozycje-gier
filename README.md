@@ -6,7 +6,7 @@ Aplikacja do wyboru gier z widzami Twitch. Działa w przeglądarce. Nie wymaga l
 
 ## Prowadzenie wyboru
 
-1. **Zbieranie.** Kliknij **Połącz Twitch** i podaj kanał. Widz zgłasza grę komendą `!gs https://store.steampowered.com/app/1145360/` lub `!gs 1145360`. Komenda `!gs cofnij` wycofuje ostatnie zgłoszenie widza. Powtórzenie gry przez inną osobę dodaje poparcie. Jeśli zgłaszający się wycofa, jego miejsce zajmuje pierwsza osoba popierająca. Możesz również ręcznie wpisać link lub ID. Limit 2–24 zmienisz obok licznika. Filtry dotyczą nowych zgłoszeń.
+1. **Zbieranie.** Na początku wpisz nick kanału Twitch lub wybierz **Pomiń**. Przy kolejnej wizycie aplikacja automatycznie połączy się z zapamiętanym kanałem. Kliknij nick na górnym pasku, aby zmienić kanał lub go rozłączyć. Widz zgłasza grę komendą `!gra https://store.steampowered.com/app/1145360/` lub `!gra 1145360`. Komenda `!gra cofnij` wycofuje ostatnie zgłoszenie widza. Powtórzenie gry przez inną osobę dodaje poparcie. Jeśli zgłaszający się wycofa, jego miejsce zajmuje pierwsza osoba popierająca. Możesz również ręcznie wpisać link lub ID. Limit 2–24 zmienisz obok licznika. Filtry dotyczą nowych zgłoszeń.
 2. **Przegląd.** Sprawdź szczegóły, oznacz gry już ograne i usuń niechciane propozycje. Gra zachowuje literę przez cały udział w puli. Można wznowić zbieranie albo od razu wybrać jedyną grę.
 3. **Wybór.** Wybierz format. Prowadzący może wstrzymać głosowanie, wrócić do wyboru formatu i cofnąć ostatnią decyzję przyciskiem lub Ctrl+Z.
 4. **Finał.** Przycisk **Gramy!** dopisuje grę do ogranych. Link do Steam i kopiowanie wyniku działają osobno. Nowa pula zachowuje ustawienia i listy.

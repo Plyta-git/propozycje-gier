@@ -84,7 +84,7 @@ const fresh = () => ({
   dvotes: {}, final: null,
   played: [], blacklist: [], paused:false,
   settings: { limit:24, perUser:1, cooldown:60, reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,
-    strict:false, autoVote:true, allowVoteChange:true, autoplay:true, muted:true, command:'!gs',
+    strict:false, autoVote:true, allowVoteChange:true, autoplay:true, muted:true, command:'!gra', commandVersion:2,
     proxy:DEFAULT_PROXY, language:'polish' },
 });
 const storageKey = 'gs-broadcast-v1';
@@ -109,7 +109,12 @@ function restore() {
     const saved = JSON.parse(localStorage.getItem(storageKey));
     if (saved && saved.state.games.every(g=>validId(g.appid) && saved.snapshot[g.appid]?.name)) {
       S=saved.state;
-      channel=saved.channel || '';
+      channel=channelName(saved.channel || '');
+      // Only migrate the old default once; hosts can still opt back into !gs.
+      if (!S.settings.commandVersion) {
+        if (S.settings.command?.toLowerCase()==='!gs') S.settings.command='!gra';
+        S.settings.commandVersion=2;
+      }
       Object.assign(DATA,saved.snapshot);
       rid=S.recent[0]?.id || 0;
       return;
@@ -124,7 +129,7 @@ function restore() {
     opt.perUser=Math.min(24,prev.maxPerUser || 24);
     if (prev.language==='english') opt.language='english';
     if (validProxy(prev.proxyUrl)) opt.proxy=prev.proxyUrl;
-    if (commandOK(prev.command)) opt.command=prev.command;
+    if (commandOK(prev.command) && prev.command.toLowerCase()!=='!gs') opt.command=prev.command;
     channel=channelName(prev.channel || '');
     S.subsOpen=prev.submissionsOpen!==false;
     if (old.games.length>24) {
@@ -1297,7 +1302,7 @@ document.addEventListener('submit',async e=>{
     e.preventDefault();
     const next=channelName($('#channel-name').value);
     if (!next) return say('Podaj nazwę kanału Twitch.',true);
-    closeModal(); return switchChannel(next);
+    return connectWithDialog(next);
   }
   if (e.target.id!=='manual') return;
   e.preventDefault();
@@ -1398,6 +1403,11 @@ document.addEventListener('click', (e) => {
     case 'gp-next': return gpShow(gpIdx + 1);
     case 'gp-remove': closeModal(); return commit(() => { removeGame(gpApp); });
     case 'gp-black': { const nm = name(G(gpApp)); closeModal(); commit(() => { S.blacklist.push({ appid: gpApp, name: nm }); removeGame(gpApp); }); return say(`${nm} na czarnej liście — nie da się jej już zgłosić`); }
+    case 'edit-channel': {
+      const current=channel;
+      switchChannel('');
+      return openChannel(current);
+    }
     case 'disconnect': closeModal(); return switchChannel('');
     case 'hide-game':
       closeModal();
@@ -1427,7 +1437,7 @@ document.addEventListener('change',e=>{
   if (k==='limit') return setLimit(el.value);
   if (k==='command') {
     const cmd=el.value.trim();
-    if (!commandOK(cmd)) { el.value=S.settings.command; return say('Komenda powinna mieć postać !gs lub !gra.',true); }
+    if (!commandOK(cmd)) { el.value=S.settings.command; return say('Wpisz komendę z wykrzyknikiem, np. !gra.',true); }
     commit(()=>S.settings.command=cmd); return refresh(true);
   }
   if (k==='proxy' || k==='language') {
@@ -1471,7 +1481,7 @@ document.addEventListener('keydown', (e) => {
 });
 
 // Connection is independent from the host's undo stack.
-const twitch = new TwitchChat({onMessage:receive,onStatus:updateChannel});
+const twitch = new TwitchChat({onMessage:receive,onStatus:connectionStatus});
 function channelName(value) {
   const ch=String(value).trim().toLowerCase().replace(/^#|^https?:\/\/(?:www\.)?twitch\.tv\//,'').split(/[/?#]/)[0];
   return /^[a-z0-9_]{1,25}$/.test(ch)?ch:'';
@@ -1503,12 +1513,47 @@ function switchChannel(next) {
   if (next) twitch.connect(next); else twitch.disconnect();
   scheduleSave();
 }
-function openChannel() {
-  openModal(`<h1>Czat Twitch</h1>
-    <p class="muted">Podaj nazwę kanału. Aplikacja tylko odczytuje czat, bez logowania i wysyłania wiadomości.</p>
-    <form id="connect"><label class="fld">Kanał Twitch<input id="channel-name" placeholder="Nazwa kanału" value="${esc(channel)}" required maxlength="100" autocomplete="off"></label>
-    <div class="tools">${channel?'<button type="button" class="btn" data-act="disconnect">Rozłącz</button>':''}<button class="btn primary">Połącz z czatem</button></div></form>`,'picker connection');
-  $('#channel-name').focus();
+function openChannel(prefill=channel) {
+  openModal(`<div class="kicker">Twitch</div>
+    <h1>${channel?'Zmień kanał':'Połącz z czatem'}</h1>
+    <p class="muted">Podaj swój nick na Twitchu. Aplikacja tylko odczytuje czat i nie wymaga logowania.</p>
+    <form id="connect">
+      <label class="fld">Nick na Twitchu<input id="channel-name" placeholder="Twój nick" value="${esc(prefill)}" required maxlength="100" autocomplete="off" autocapitalize="none" spellcheck="false"></label>
+      <div class="tools"><button type="button" class="btn" data-act="${channel?'disconnect':'close'}">${channel?'Rozłącz':'Pomiń'}</button>
+        <button class="btn primary">Połącz z czatem</button></div>
+    </form>`,'picker connection');
+  $('#channel-name').select();
+}
+
+function connectWithDialog(next) {
+  openModal(`<div class="kicker">Twitch</div>
+    <div id="connecting" role="status" aria-live="polite">
+      <h1>Łączenie z czatem <b>#${esc(next)}</b></h1>
+      <p class="muted"></p>
+    </div>
+    <div class="tools">
+      <button class="btn" data-act="edit-channel">Zmień nick</button>
+      <button class="btn" data-act="disconnect">Anuluj</button>
+    </div>`,'picker connection');
+  switchChannel(next);
+}
+
+function connectionStatus(status,info) {
+  updateChannel();
+  const box=$('#connecting');
+  if (!box || status==='disconnected') return;
+  box.dataset.status=status;
+  const connected=status==='connected';
+  $('h1',box).firstChild.textContent=connected?'Połączono z czatem ':'Łączenie z czatem ';
+  $('p',box).textContent=connected?'Połączenie aktywne.':status==='reconnecting'
+    ? 'Nie udało się połączyć. Kolejna próba '+info+'.'
+    : 'Czekam na odpowiedź Twitcha…';
+  if (connected) {
+    // A previous connection must never dismiss another dialog.
+    setTimeout(()=>{
+      if (box.isConnected && twitch.status==='connected') closeModal();
+    },650);
+  }
 }
 function setLimit(raw) {
   const floor=Math.max(2,S.games.length);
@@ -1563,4 +1608,5 @@ async function reloadData() {
 
 restore();
 refresh(true);
-if (channel) switchChannel(channel);
+if (channel) connectWithDialog(channel);
+else openChannel();

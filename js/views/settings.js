@@ -60,7 +60,7 @@ export function mount(r) {
     const prevChannel = s.channel;
     const prevProxy = s.proxyUrl;
     const prevLang = s.language;
-    s.command = f.command.value.trim() || '!gs';
+    s.command = f.command.value.trim() || '!gra';
     s.maxGames = Math.max(0, Number(f.maxGames.value) || 0);
     s.maxPerUser = Math.max(0, Number(f.maxPerUser.value) || 0);
     s.proxyUrl = f.proxyUrl.value.trim();

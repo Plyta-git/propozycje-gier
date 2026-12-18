@@ -508,7 +508,17 @@ a.btn {color:var(--text);text-decoration:none}
 #channel i{width:12px;height:12px;background:var(--muted);border-radius:50%;flex:none}
 #channel[data-status=connected] i{background:var(--ok);box-shadow:0 0 10px var(--ok)}
 #channel[data-status=connecting] i,#channel[data-status=reconnecting] i{background:#ffbf54}
-.connection{max-width:800px}
+.connection{max-width:840px;grid-template-rows:auto;gap:14px;border-top:6px solid var(--accent)}
+.connection h1{font-size:58px;line-height:1.13}
+.connection p{margin:0 0 16px;font-size:23px}
+.connection .tools{gap:16px}
+.connection .tools .primary{flex:2}
+.connection .fld{gap:10px}
+#channel-name{padding:16px 18px;font:500 27px var(--mono)}
+#connecting h1 b{display:block;color:var(--accent);font:600 39px var(--mono);text-transform:none;overflow-wrap:anywhere;margin:12px 0 22px}
+#connecting[data-status=connected] h1 b{color:var(--ok)}
+#connecting p::before{content:'';display:inline-block;width:13px;height:13px;border-radius:50%;background:var(--accent);margin-right:12px;animation:breathe 1.2s infinite}
+#connecting[data-status=connected] p::before{background:var(--ok);animation:none}
 #connect {display:grid;gap:28px}
 .tools{display:flex;gap:12px;align-items:center}
 .tools .btn{flex:1}

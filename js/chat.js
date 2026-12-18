@@ -1,4 +1,4 @@
-// Connects Twitch chat to the app: !gs submissions and number votes.
+// Connects Twitch chat to the app: !gra submissions and number votes.
 import { state, save, emit } from './store.js';
 import { TwitchChat } from './twitch.js';
 import { addGame } from './games.js';
@@ -8,7 +8,7 @@ export const chat = new TwitchChat({
   onStatus: (status, info) => emit('chat-status', { status, info }),
   onMessage: (msg) => {
     emit('chat', msg);
-    const cmd = (state.settings.command || '!gs').toLowerCase();
+    const cmd = (state.settings.command || '!gra').toLowerCase();
     const text = msg.text.trim();
     const lower = text.toLowerCase();
     if (lower === cmd || lower.startsWith(cmd + ' ')) {

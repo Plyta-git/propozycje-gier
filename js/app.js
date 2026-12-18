@@ -89,6 +89,6 @@ route();
 if (state.settings.channel) chat.connect(state.settings.channel);
 // games that were still loading when the page closed
 refreshAll(true);
-// Handy for testing without a live chat: gsSimulate('widz', '!gs https://store.steampowered.com/app/632470/')
+// Handy for testing without a live chat: gsSimulate('widz', '!gra https://store.steampowered.com/app/632470/')
 window.gsSimulate = (name, text) => chat.onMessage({ userId: 'sim-' + name, login: name, name, color: '', text });
 void emit; void $$;
