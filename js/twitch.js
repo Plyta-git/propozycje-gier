@@ -27,16 +27,22 @@ export class TwitchChat {
     this.setStatus('connecting');
     const ws = new WebSocket('wss://irc-ws.chat.twitch.tv:443');
     this.ws = ws;
+    const timeout=setTimeout(()=>{
+      if (this.ws===ws && this.status!=='connected') ws.close();
+    },15000);
     ws.onopen = () => {
+      if (this.ws !== ws) return;
       ws.send('CAP REQ :twitch.tv/tags twitch.tv/commands');
       ws.send('PASS SCHMOOPIIE');
       ws.send(`NICK justinfan${Math.floor(10000 + Math.random() * 80000)}`);
       ws.send(`JOIN #${this.channel}`);
     };
     ws.onmessage = (ev) => {
+      if (this.ws !== ws) return;
       for (const line of String(ev.data).split('\r\n')) if (line) this.handle(line);
     };
     ws.onclose = () => {
+      clearTimeout(timeout);
       if (this.ws !== ws) return;
       this.ws = null;
       if (this.manualClose) { this.setStatus('disconnected'); return; }
@@ -82,9 +88,11 @@ export class TwitchChat {
       this.retry = 0;
       if (this.status !== 'connected') this.setStatus('connected', this.channel);
     } else if (cmd === 'PRIVMSG') {
+      if (params.split(' ')[1]?.toLowerCase() !== '#'+this.channel) return;
       const login = prefix.split('!')[0];
       const msg = text.replace(/^\u0001ACTION (.*)\u0001$/, '$1');
       this.onMessage?.({
+        sentAt: Number(tags['tmi-sent-ts']) || 0,
         userId: tags['user-id'] || login,
         login,
         name: tags['display-name'] || login,

@@ -34,24 +34,24 @@ function proxied(proxy, url) {
   return `${base}/?url=${encodeURIComponent(url)}`;
 }
 
-async function getJson(proxy, url) {
-  const res = await fetch(proxied(proxy, url));
+async function getJson(proxy, url, signal) {
+  const res = await fetch(proxied(proxy, url), {signal});
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   return res.json();
 }
 
 const tagCache = {};
-async function getTagNames(proxy, language) {
+async function getTagNames(proxy, language, signal) {
   const key = `gs-tags-${language}`;
   if (tagCache[key]) return tagCache[key];
   try {
     const cached = JSON.parse(localStorage.getItem(key) || 'null');
     if (cached && Date.now() - cached.t < 7 * 864e5) return (tagCache[key] = cached.map);
   } catch {}
-  const data = await getJson(proxy, `https://api.steampowered.com/IStoreService/GetTagList/v1/?language=${language}`);
+  const data = await getJson(proxy, `https://api.steampowered.com/IStoreService/GetTagList/v1/?language=${language}`,signal);
   const map = {};
   for (const t of data?.response?.tags || []) map[t.tagid] = t.name;
-  localStorage.setItem(key, JSON.stringify({ t: Date.now(), map }));
+  try { localStorage.setItem(key, JSON.stringify({ t: Date.now(), map })); } catch {}
   return (tagCache[key] = map);
 }
 
@@ -75,7 +75,7 @@ export function limitedData(appid, slug) {
   };
 }
 
-export async function fetchGame(appid, { proxy, language = 'polish' }) {
+export async function fetchGame(appid, { proxy, language = 'polish', signal }) {
   if (!proxy) throw new Error('no-proxy');
   const country = language === 'polish' ? 'PL' : 'US';
   const input = {
@@ -95,8 +95,8 @@ export async function fetchGame(appid, { proxy, language = 'polish' }) {
   };
   const url = `https://api.steampowered.com/IStoreBrowseService/GetItems/v1/?input_json=${encodeURIComponent(JSON.stringify(input))}`;
   const [data, tagNames] = await Promise.all([
-    getJson(proxy, url),
-    getTagNames(proxy, language).catch(() => ({})),
+    getJson(proxy, url, signal),
+    getTagNames(proxy, language, signal).catch(() => ({})),
   ]);
   const it = data?.response?.store_items?.[0];
   if (!it || it.success !== 1 || !it.name) throw new Error('not-found');
